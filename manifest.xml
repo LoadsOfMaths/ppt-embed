@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:type="ContentApp">
+  <Id>7c2f4a1e-9b3d-4e58-a6d1-3f0b8c52e9a4</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>Stephen Froggatt</ProviderName>
+  <DefaultLocale>en-GB</DefaultLocale>
+  <DisplayName DefaultValue="HTML App Embed"/>
+  <Description DefaultValue="Show a web-hosted HTML app live on a slide."/>
+  <IconUrl DefaultValue="https://loadsofmaths.github.io/ppt-embed/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://loadsofmaths.github.io/ppt-embed/icon-80.png"/>
+  <SupportUrl DefaultValue="https://loadsofmaths.github.io/ppt-embed/"/>
+  <AppDomains>
+    <AppDomain>https://loadsofmaths.github.io</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Presentation"/>
+  </Hosts>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://loadsofmaths.github.io/ppt-embed/index.html"/>
+    <RequestedWidth>720</RequestedWidth>
+    <RequestedHeight>405</RequestedHeight>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+</OfficeApp>

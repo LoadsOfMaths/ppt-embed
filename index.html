@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTML App Embed</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+  html, body { margin:0; height:100%; font-family: "Segoe UI", system-ui, sans-serif; background:#fff; overflow:hidden; }
+  #frame { position:absolute; inset:0; width:100%; height:100%; border:0; background:#fff; }
+  #empty { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#555; text-align:center; padding:1rem; }
+  #empty button { margin-top:.8rem; }
+  #gear { position:absolute; top:6px; right:6px; z-index:5; border:1px solid #bbb; background:rgba(255,255,255,.92);
+          border-radius:6px; padding:4px 10px; font-size:13px; cursor:pointer; }
+  #panel { position:absolute; inset:0; z-index:10; background:#f7f7f9; padding:16px; overflow:auto; display:none; box-sizing:border-box; }
+  #panel h2 { margin:.1rem 0 .8rem; font-size:18px; }
+  #panel label { display:block; margin:.7rem 0 .2rem; font-size:13px; font-weight:600; }
+  #panel select, #panel input[type=text] { width:100%; box-sizing:border-box; padding:7px; font-size:14px; }
+  .row { display:flex; gap:8px; margin-top:1rem; }
+  button { padding:7px 14px; font-size:14px; cursor:pointer; border-radius:6px; border:1px solid #888; background:#fff; }
+  button.primary { background:#2b579a; color:#fff; border-color:#2b579a; }
+  #msg { color:#b00020; font-size:13px; min-height:1.2em; margin-top:.5rem; }
+  .hint { font-size:12px; color:#666; margin-top:.3rem; }
+</style>
+</head>
+<body>
+  <button id="gear" title="Choose the app shown here" hidden>⚙ App</button>
+  <iframe id="frame" hidden allow="fullscreen; autoplay; clipboard-write; clipboard-read" allowfullscreen></iframe>
+
+  <div id="empty">
+    <div style="font-size:18px;font-weight:600">No app chosen yet</div>
+    <div>Choose an HTML app to show on this slide.</div>
+    <button class="primary" id="chooseBtn">Choose app</button>
+  </div>
+
+  <div id="panel">
+    <h2>Choose an app for this slide</h2>
+    <label for="list">From your list</label>
+    <select id="list"><option value="">— pick an app —</option></select>
+    <label for="url">…or paste a web address</label>
+    <input type="text" id="url" placeholder="https://yourname.github.io/yourrepo/app.html">
+    <div class="hint">Must start with https://. Apps on GitHub Pages work well.</div>
+    <div id="msg"></div>
+    <div class="row">
+      <button class="primary" id="save">Save</button>
+      <button id="cancel">Cancel</button>
+      <button id="clear">Remove app</button>
+    </div>
+  </div>
+
+<script>
+(function () {
+  var KEY = "appUrl";
+  var $ = function (id) { return document.getElementById(id); };
+  var inOffice = false, mode = "edit";
+
+  // ---- storage: Office document settings, falling back to localStorage / ?url= for browser testing
+  function getUrl() {
+    if (inOffice) { return Office.context.document.settings.get(KEY) || ""; }
+    var q = new URLSearchParams(location.search).get("url");
+    if (q) return q;
+    try { return localStorage.getItem(KEY) || ""; } catch (e) { return ""; }
+  }
+  function setUrl(v, cb) {
+    if (inOffice) {
+      var s = Office.context.document.settings;
+      if (v) s.set(KEY, v); else s.remove(KEY);
+      s.saveAsync(function () { cb && cb(); });
+    } else {
+      try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {}
+      cb && cb();
+    }
+  }
+
+  // ---- display
+  function render() {
+    var url = getUrl();
+    var f = $("frame");
+    if (url) {
+      if (f.getAttribute("src") !== url) f.src = url;
+      f.hidden = false; $("empty").style.display = "none";
+    } else {
+      f.hidden = true; f.removeAttribute("src");
+      $("empty").style.display = (mode === "edit") ? "flex" : "none";
+    }
+    $("gear").hidden = !(mode === "edit" && url);
+    $("chooseBtn").style.display = (mode === "edit") ? "" : "none";
+  }
+
+  function openPanel() {
+    $("url").value = getUrl(); $("list").value = ""; $("msg").textContent = "";
+    $("panel").style.display = "block";
+  }
+  function closePanel() { $("panel").style.display = "none"; }
+
+  function loadList() {
+    fetch("apps.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (apps) {
+      var sel = $("list");
+      apps.forEach(function (a) {
+        if (!a || !a.url) return;
+        var o = document.createElement("option");
+        o.value = a.url; o.textContent = a.name || a.url; sel.appendChild(o);
+      });
+    }).catch(function () { /* list is optional */ });
+  }
+
+  $("list").onchange = function () { if (this.value) $("url").value = this.value; };
+  $("gear").onclick = $("chooseBtn").onclick = openPanel;
+  $("cancel").onclick = closePanel;
+  $("clear").onclick = function () { setUrl("", function () { closePanel(); render(); }); };
+  $("save").onclick = function () {
+    var v = $("url").value.trim();
+    if (!/^https:\/\//i.test(v)) { $("msg").textContent = "Please enter an address starting with https://"; return; }
+    setUrl(v, function () { closePanel(); render(); });
+  };
+
+  function trackView() {
+    function read() {
+      Office.context.document.getActiveViewAsync(function (r) {
+        if (r.status === Office.AsyncResultStatus.Succeeded) { mode = r.value === "read" ? "read" : "edit"; render(); }
+      });
+    }
+    read();
+    try { Office.context.document.addHandlerAsync(Office.EventType.ActiveViewChanged, read); } catch (e) {}
+  }
+
+  function start() { loadList(); render(); }
+
+  if (window.Office && Office.onReady) {
+    Office.onReady(function (info) {
+      inOffice = !!(info && info.host);
+      if (inOffice) trackView();
+      start();
+    });
+    // Safety net when opened in a plain browser (Office.onReady may never fire)
+    setTimeout(function () { if (!inOffice && $("frame").hidden && $("empty").style.display === "") start(); }, 2500);
+  } else { start(); }
+})();
+</script>
+</body>
+</html>
